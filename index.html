@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <title>ENG Tutor Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        .safe-bottom { padding-bottom: calc(4.8rem + env(safe-area-inset-bottom)); }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen safe-bottom">
+
+    <!-- KULLANICI GİRİŞ EKRANI -->
+    <div id="giris-ekrani" class="fixed inset-0 bg-slate-900 z-50 flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-2xl p-6 shadow-2xl space-y-4">
+            <div class="text-center">
+                <h1 class="text-2xl font-extrabold text-sky-600">🇬🇧 ENG TUTOR PRO</h1>
+                <p id="yukleme-durum" class="text-xs text-amber-600 font-bold mt-1">⏳ Kütüphane yükleniyor...</p>
+            </div>
+            <div>
+                <label class="text-xs font-bold text-slate-700">Kullanıcı Seçin:</label>
+                <div class="flex gap-2 mt-1">
+                    <select id="login-kullanici-sec" class="flex-1 bg-slate-50 border border-slate-300 rounded-xl p-3 font-bold text-sm"></select>
+                    <button onclick="yeniKullaniciAlanGoster()" class="bg-emerald-600 text-white font-extrabold px-4 rounded-xl text-lg shadow">＋</button>
+                </div>
+            </div>
+            <div>
+                <label class="text-xs font-bold text-slate-700">Şifreniz:</label>
+                <input id="login-sifre" type="password" placeholder="Şifrenizi girin..." class="mt-1 w-full bg-slate-50 border border-slate-300 rounded-xl p-3 text-sm font-bold outline-none">
+            </div>
+            <button id="btn-giris" onclick="kullaniciGirisYap()" disabled class="w-full bg-blue-600 disabled:bg-slate-400 text-white font-bold py-3.5 rounded-xl shadow-lg text-sm">🚀 Giriş Yap</button>
+
+            <div id="yeni-kullanici-kutu" class="hidden border-t pt-4 space-y-3">
+                <h3 class="text-xs font-extrabold text-emerald-700 uppercase">＋ Yeni Kullanıcı Oluştur</h3>
+                <input id="yeni-k-ad" type="text" placeholder="Yeni Kullanıcı Adı" class="w-full bg-slate-50 border rounded-xl p-2.5 text-sm font-semibold">
+                <input id="yeni-k-sifre" type="password" placeholder="Şifre Belirleyin" class="w-full bg-slate-50 border rounded-xl p-2.5 text-sm font-semibold">
+                <button onclick="yeniKullaniciKaydet()" class="w-full bg-emerald-600 text-white font-bold py-2.5 rounded-xl text-xs shadow">✅ Kaydet ve Seç</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ÜST BAR -->
+    <header class="bg-slate-900 text-white px-4 py-3 sticky top-0 z-30 shadow-md flex items-center justify-between">
+        <div>
+            <h1 class="text-sm font-bold text-sky-400">🇬🇧 ENG TUTOR PRO</h1>
+            <p class="text-xs text-emerald-400 font-semibold" id="header-aktif-kullanici">👤 Giriş Bekleniyor</p>
+        </div>
+        <div class="flex gap-1.5">
+            <button onclick="yardimciSecimModalAc()" class="bg-sky-600 text-xs font-bold px-2.5 py-2 rounded-lg">🎯 Kalıplar (<span id="aktif-yardimci-sayisi">15</span>)</button>
+            <button onclick="cikisYap()" class="bg-slate-700 text-xs font-bold px-2.5 py-2 rounded-lg">Çıkış</button>
+        </div>
+    </header>
+
+    <!-- YARDIMCI FİİL SEÇİM MODALI -->
+    <div id="modal-yardimcilar" class="fixed inset-0 bg-black/60 z-40 hidden flex items-end sm:items-center justify-center">
+        <div class="bg-white w-full max-w-lg rounded-t-2xl sm:rounded-2xl p-5 max-h-[85vh] flex flex-col">
+            <div class="flex justify-between items-center pb-3 border-b">
+                <h2 class="font-bold text-base">🎯 Çalışılacak Yardımcı Fiilleri Seçin</h2>
+                <button onclick="yardimciSecimModalKapat()" class="text-slate-500 font-bold text-lg px-2">✕</button>
+            </div>
+            <div class="flex gap-2 my-3">
+                <button onclick="tumYardimcilariSec(true)" class="flex-1 bg-sky-100 text-sky-800 text-xs font-bold py-2 rounded-lg">Tümünü Seç</button>
+                <button onclick="tumYardimcilariSec(false)" class="flex-1 bg-red-100 text-red-800 text-xs font-bold py-2 rounded-lg">Tümünü Kaldır</button>
+            </div>
+            <div id="yardimci-checkbox-listesi" class="overflow-y-auto space-y-2 pr-1 flex-1"></div>
+            <button onclick="yardimciSecimKaydet()" class="mt-4 w-full bg-emerald-600 text-white font-bold py-3 rounded-xl shadow">✅ Seçimi Uygula</button>
+        </div>
+    </div>
+
+    <main class="max-w-xl mx-auto p-3 space-y-4">
+        <!-- 1. DERSLER -->
+        <section id="sekme-dersler" class="space-y-3">
+            <div class="bg-white rounded-2xl p-4 shadow-sm border">
+                <label class="text-xs font-bold text-slate-500 uppercase">📖 Ders / Yardımcı Kalıp Seçin</label>
+                <select id="select-ders" onchange="dersGoster()" class="mt-1 w-full bg-slate-50 border rounded-xl p-3 font-bold text-sm"></select>
+            </div>
+            <div id="ders-detay-karti" class="bg-white rounded-2xl p-4 shadow-sm border space-y-3"></div>
+        </section>
+
+        <!-- 2. SÖZLÜK / KÜTÜPHANE -->
+        <section id="sekme-kutuphane" class="hidden space-y-3">
+            <div class="bg-white rounded-2xl p-4 shadow-sm border space-y-3">
+                <select id="lib-fiil" onchange="kutuphaneGetir()" class="w-full bg-slate-50 border rounded-xl p-2.5 text-sm font-bold"></select>
+                <div class="grid grid-cols-2 gap-2">
+                    <select id="lib-zaman" onchange="kutuphaneGetir()" class="bg-slate-50 border rounded-xl p-2 text-xs font-bold"></select>
+                    <select id="lib-kisi" onchange="kutuphaneGetir()" class="bg-slate-50 border rounded-xl p-2 text-xs font-bold">
+                        <option value="Tümü">Tümü</option><option value="I">I</option><option value="You">You</option>
+                        <option value="We">We</option><option value="They">They</option><option value="He">He</option><option value="She">She</option><option value="It">It</option>
+                    </select>
+                </div>
+            </div>
+            <div id="lib-sonuc-listesi" class="space-y-2"></div>
+        </section>
+
+        <!-- 3. YAZILI TEST -->
+        <section id="sekme-test" class="hidden space-y-3">
+            <div class="bg-white rounded-2xl p-4 shadow-sm border">
+                <div class="flex justify-between items-center mb-2">
+                    <span id="test-tur-bilgi" class="text-xs font-bold bg-sky-100 text-sky-800 px-2.5 py-1 rounded-full">Tur #1 • Soru 1/20</span>
+                    <span id="test-puan-bilgi" class="text-xs font-bold text-emerald-700">Puan: 0</span>
+                </div>
+                <div class="w-full bg-slate-200 h-2 rounded-full overflow-hidden mb-3">
+                    <div id="test-progress" class="bg-sky-600 h-full" style="width: 5%"></div>
+                </div>
+                <div id="test-soru-alani" class="space-y-3">
+                    <span id="test-etiket" class="inline-block text-xs font-semibold text-slate-600 bg-slate-100 px-2.5 py-1 rounded-lg"></span>
+                    <p id="test-yon" class="text-xs text-slate-500"></p>
+                    <p id="test-soru-metni" class="text-xl font-extrabold text-slate-900 py-1"></p>
+                    <input id="test-cevap-input" type="text" placeholder="Cevabınızı buraya yazın..." autocomplete="off" class="w-full border-2 border-slate-300 rounded-xl p-3 text-base font-semibold outline-none">
+                    <div class="flex gap-2">
+                        <button id="btn-test-kontrol" onclick="yaziliCevapKontrol()" class="flex-1 bg-emerald-600 text-white font-bold py-3 rounded-xl shadow">✅ Kontrol Et</button>
+                        <button id="btn-test-sonraki" onclick="sonrakiTestSorusu()" class="hidden flex-1 bg-blue-600 text-white font-bold py-3 rounded-xl shadow">➡ Sonraki Soru</button>
+                    </div>
+                    <div id="test-geri-bildirim" class="hidden rounded-xl p-3 text-sm font-bold whitespace-pre-line"></div>
+                </div>
+                <div id="test-bitis-alani" class="hidden text-center py-4 space-y-3">
+                    <h3 id="test-bitis-baslik" class="text-xl font-extrabold"></h3>
+                    <p id="test-bitis-detay" class="text-sm text-slate-600"></p>
+                    <button onclick="yeniTestBaslat(false)" class="w-full bg-rose-600 text-white font-bold py-3 rounded-xl shadow">🔄 Yeni Tura Başla</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. SESLİ KONUŞMA -->
+        <section id="sekme-sesli" class="hidden space-y-3">
+            <div class="bg-white rounded-2xl p-5 shadow-sm border space-y-4">
+                <div class="flex justify-between items-center">
+                    <span class="text-xs font-bold uppercase text-rose-600">🎙️ Sesli Telaffuz Görevi</span>
+                    <button onclick="yeniSesliGorev()" class="text-xs bg-blue-100 text-blue-800 font-bold px-3 py-1.5 rounded-lg">🎲 Yeni Görev</button>
+                </div>
+                <div id="sesli-gorev-kutu" class="bg-blue-50 border border-blue-200 rounded-xl p-3.5 text-sm font-bold text-blue-900"></div>
+                <p id="sesli-tr-ipucu" class="text-base font-bold text-slate-800"></p>
+                <button id="btn-mikrofon" onclick="mikrofonBaslat()" class="w-full bg-rose-600 text-white font-bold py-4 rounded-2xl shadow-lg text-base">🎤 Mikrofona Dokun ve İngilizce Söyle</button>
+                <div id="sesli-sonuc-kutu" class="bg-slate-50 rounded-xl p-3.5 text-sm text-slate-600 font-semibold whitespace-pre-line">Hazır.</div>
+            </div>
+        </section>
+
+        <!-- 5. RAPOR -->
+        <section id="sekme-rapor" class="hidden space-y-3">
+            <div class="grid grid-cols-2 gap-2.5">
+                <div class="bg-white p-3.5 rounded-2xl shadow-sm border"><p class="text-xs text-slate-500 font-bold">Çözülen Soru</p><p id="stat-toplam" class="text-lg font-extrabold mt-1">0</p></div>
+                <div class="bg-white p-3.5 rounded-2xl shadow-sm border"><p class="text-xs text-slate-500 font-bold">Genel Başarı</p><p id="stat-oran" class="text-lg font-extrabold text-emerald-600 mt-1">%0</p></div>
+            </div>
+            <div class="bg-white rounded-2xl p-4 shadow-sm border">
+                <h3 class="text-sm font-bold mb-3">📊 Yardımcı Fiil Çalışma Miktarı ve Başarı</h3>
+                <div id="rapor-bar-listesi" class="space-y-2.5"></div>
+            </div>
+        </section>
+
+        <!-- 6. PROFİL & YEDEKLEME -->
+        <section id="sekme-profil" class="hidden space-y-3">
+            <div class="bg-white rounded-2xl p-5 shadow-sm border space-y-3">
+                <h2 class="text-base font-extrabold">👤 Kullanıcı Adı ve Şifre Değiştirme Paneli</h2>
+                <p id="profil-dosya-bilgi" class="text-xs text-blue-600 font-bold"></p>
+                <input id="prof-mevcut-sifre" type="password" placeholder="Mevcut Şifreniz" class="w-full bg-slate-50 border rounded-xl p-2.5 text-sm font-bold">
+                <input id="prof-yeni-ad" type="text" placeholder="Yeni Kullanıcı Adı" class="w-full bg-slate-50 border rounded-xl p-2.5 text-sm font-bold">
+                <input id="prof-yeni-sifre" type="password" placeholder="Yeni Şifreniz" class="w-full bg-slate-50 border rounded-xl p-2.5 text-sm font-bold">
+                <button onclick="profilGuncelle()" class="w-full bg-emerald-600 text-white font-bold py-3 rounded-xl shadow text-sm">💾 Bilgileri Güncelle</button>
+            </div>
+            <div class="bg-white rounded-2xl p-5 shadow-sm border space-y-3">
+                <h3 class="text-sm font-extrabold">☁️ İstatistik Yedekle / Eski Dosyayı Yükle</h3>
+                <p class="text-xs text-slate-500">GitHub Pages verileri bu tarayıcıda saklar. Eski <code>istatistik_*.json</code> dosyanı içeri aktarabilir veya yedeğini indirebilirsin.</p>
+                <div class="grid grid-cols-2 gap-2">
+                    <button onclick="istatistikIndir()" class="bg-sky-600 text-white font-bold py-2.5 rounded-xl text-xs shadow">⬇️ JSON İndir</button>
+                    <label class="bg-amber-500 text-white font-bold py-2.5 rounded-xl text-xs shadow text-center cursor-pointer">
+                        ⬆️ JSON Yükle
+                        <input type="file" accept=".json" onchange="istatistikYukleDosyadan(event)" class="hidden">
+                    </label>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ALT MENÜ -->
+    <nav class="fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 z-30 flex justify-around py-1.5 shadow-lg">
+        <button onclick="sekmeDegistir('dersler')" id="nav-dersler" class="flex flex-col items-center py-1 px-2 text-sky-600 font-bold text-xs"><span class="text-base">📖</span><span>Dersler</span></button>
+        <button onclick="sekmeDegistir('kutuphane')" id="nav-kutuphane" class="flex flex-col items-center py-1 px-2 text-slate-500 font-semibold text-xs"><span class="text-base">📚</span><span>Sözlük</span></button>
+        <button onclick="sekmeDegistir('test')" id="nav-test" class="flex flex-col items-center py-1 px-2 text-slate-500 font-semibold text-xs"><span class="text-base">✍️</span><span>Test</span></button>
+        <button onclick="sekmeDegistir('sesli')" id="nav-sesli" class="flex flex-col items-center py-1 px-2 text-slate-500 font-semibold text-xs"><span class="text-base">🎙️</span><span>Konuşma</span></button>
+        <button onclick="sekmeDegistir('rapor')" id="nav-rapor" class="flex flex-col items-center py-1 px-2 text-slate-500 font-semibold text-xs"><span class="text-base">📊</span><span>Rapor</span></button>
+        <button onclick="sekmeDegistir('profil')" id="nav-profil" class="flex flex-col items-center py-1 px-2 text-slate-500 font-semibold text-xs"><span class="text-base">👤</span><span>Profil</span></button>
+    </nav>
+
+<script>
+const VARSAYILAN_KONU_ANLATIMLARI = {
+    "AM-IS-ARE": { baslik: "AM / IS / ARE (Present Continuous - Şimdiki Zaman)", kisa_ozet: "Şimdiki zamanı anlatır. Fiil V1 halindeyken '-ing' takısı alır. Türkçeye '-iyor' olarak çevrilir.", fiil_formulu: "Özne + am / is / are + Fiil (V1+ing)", kullanim_detayi: "• I am V1+ing | He/She/It is V1+ing | You/We/They are V1+ing\n• Olumsuz: am not / isn't / aren't + V1+ing\n• Soru: Am / Is / Are + Özne + V1+ing?", ornekler: [{tur:"Olumlu (+)", ing:"I am telling the truth.", tr:"Gerçeği söylüyorum / anlatıyorum."},{tur:"Olumsuz (-)", ing:"She isn't sleeping.", tr:"O uyumuyor."},{tur:"Soru (?)", ing:"Are you listening?", tr:"Dinliyor musun?"}] },
+    "WAS-WERE": { baslik: "WAS / WERE (Past Continuous - Şimdiki Zamanın Hikayesi)", kisa_ozet: "Geçmişte devam etmekte olan eylemleri anlatır. Fiil V1 halindeyken '-ing' takısı alır ('-iyordu').", fiil_formulu: "Özne + was / were + Fiil (V1+ing)", kullanim_detayi: "• I/He/She/It was V1+ing | You/We/They were V1+ing\n• Olumsuz: wasn't / weren't + V1+ing", ornekler: [{tur:"Olumlu (+)", ing:"I was working.", tr:"Çalışıyordum."},{tur:"Olumsuz (-)", ing:"They weren't running.", tr:"Koşmuyorlardı."},{tur:"Soru (?)", ing:"Was she waiting?", tr:"O bekliyor muydu?"}] },
+    "DO-DOES": { baslik: "DO / DOES (Simple Present - Geniş Zaman)", kisa_ozet: "Geniş zamanı ve alışkanlıkları anlatır. Olumlu cümlede He/She/It ile fiil '-s' (V1+s) alır, diğerlerinde V1 kalır.", fiil_formulu: "Olumlu: V1 / V1+s | Olumsuz: don't / doesn't + V1 | Soru: Do / Does + Özne + V1?", kullanim_detayi: "• Olumsuz ve soru cümlelerinde 'don't/doesn't/do/does' geldiği için He/She/It dahil fiil V1 (yalın) haldedir.", ornekler: [{tur:"Olumlu (+)", ing:"He tells good stories.", tr:"O güzel hikayeler anlatır / söyler."},{tur:"Olumsuz (-)", ing:"I don't know.", tr:"Bilmem / Bilmiyorum."},{tur:"Soru (?)", ing:"Does she live here?", tr:"O burada mı yaşar?"}] },
+    "DID": { baslik: "DID (Simple Past - Di'li Geçmiş Zaman)", kisa_ozet: "Geçmişte bitmiş eylemleri anlatır. Olumlu cümlede fiil V2 halindedir; olumsuz (didn't) ve soruda (Did) fiil V1 haline döner.", fiil_formulu: "Olumlu: Özne + V2 | Olumsuz: didn't + V1 | Soru: Did + Özne + V1?", kullanim_detayi: "• Sadece olumlu cümlede V2 kullanılır. 'Did' veya 'didn't' girdiğinde fiil V1 olur.", ornekler: [{tur:"Olumlu (+)", ing:"I bought a book.", tr:"Bir kitap satın aldım."},{tur:"Olumsuz (-)", ing:"We didn't see him.", tr:"Onu görmedik."},{tur:"Soru (?)", ing:"Did you tell her?", tr:"Ona söyledin mi / anlattın mı?"}] },
+    "HAVE-HAS": { baslik: "HAVE / HAS + V3 (Present Perfect Tense)", kisa_ozet: "Yakın geçmişte yapılan ve etkisi süren eylemleri anlatır. Fiil daima 3. haldedir (V3).", fiil_formulu: "Özne + have / has + Fiil (V3)", kullanim_detayi: "• I/You/We/They have + V3 | He/She/It has + V3", ornekler: [{tur:"Olumlu (+)", ing:"I have eaten.", tr:"Yedim (Yemek yedim)."},{tur:"Olumsuz (-)", ing:"He hasn't come.", tr:"O gelmedi."},{tur:"Soru (?)", ing:"Have you finished?", tr:"Bitirdin mi?"}] },
+    "HAD": { baslik: "HAD + V3 (Past Perfect - Miş'li Geçmiş Zaman)", kisa_ozet: "Geçmişin geçmişini ('-mıştı / -mişti') anlatır. Tüm öznelerle 'had + V3' kullanılır.", fiil_formulu: "Özne + had (hadn't) + Fiil (V3)", kullanim_detayi: "• Tüm şahıslarda had + V3 kullanılır.", ornekler: [{tur:"Olumlu (+)", ing:"I had forgotten.", tr:"Unutmuştum."},{tur:"Olumsuz (-)", ing:"They hadn't started.", tr:"Başlamamışlardı."},{tur:"Soru (?)", ing:"Had you met before?", tr:"Daha önce tanışmış mıydınız?"}] },
+    "WILL": { baslik: "WILL (Gelecek Zaman - -ecek / -acak)", kisa_ozet: "Gelecek zamanı anlatır. Tüm öznelerle 'will' (olumsuz: won't) ve fiilin V1 yalın hali kullanılır.", fiil_formulu: "Özne + will / won't + Fiil (V1)", kullanim_detayi: "• Fiil hiçbir ek almaz, V1 halinde kalır.", ornekler: [{tur:"Olumlu (+)", ing:"I will call you.", tr:"Seni arayacağım."},{tur:"Olumsuz (-)", ing:"He won't wait.", tr:"O beklemeyecek."},{tur:"Soru (?)", ing:"Will they win?", tr:"Kazanacaklar mı?"}] },
+    "BE GOING TO": { baslik: "AM / IS / ARE GOING TO (Planlı Gelecek Zaman)", kisa_ozet: "Planlanmış gelecek zamanı anlatır. 'am/is/are going to' sonrasında fiil V1 yalın halindedir.", fiil_formulu: "Özne + am / is / are + going to + Fiil (V1)", kullanim_detayi: "• I am going to V1 | He/She/It is going to V1 | You/We/They are going to V1", ornekler: [{tur:"Olumlu (+)", ing:"We are going to build a house.", tr:"Bir ev inşa edeceğiz."},{tur:"Olumsuz (-)", ing:"I am not going to leave.", tr:"Ayrılmayacağım."},{tur:"Soru (?)", ing:"Is she going to cook?", tr:"O yemek pişirecek mi?"}] },
+    "CAN": { baslik: "CAN (Yetenek ve Yeterlilik - -ebilmek)", kisa_ozet: "Yetenek ve olasılık anlatır ('-ebilir'). Fiil V1 yalın halindedir.", fiil_formulu: "Özne + can / can't + Fiil (V1)", kullanim_detayi: "• Tüm öznelerle can + V1 (olumsuz: can't + V1) kullanılır.", ornekler: [{tur:"Olumlu (+)", ing:"I can swim.", tr:"Yüzebilirim."},{tur:"Olumsuz (-)", ing:"He can't hear you.", tr:"O seni duyamaz."},{tur:"Soru (?)", ing:"Can you help me?", tr:"Bana yardım edebilir misin?"}] },
+    "COULD": { baslik: "COULD (Geçmiş Yeterlilik - -ebildim / -ebilirdim)", kisa_ozet: "Geçmişteki yetenekleri ve kibar ricaları anlatır. Fiil V1 yalın halindedir.", fiil_formulu: "Özne + could / couldn't + Fiil (V1)", kullanim_detayi: "• Tüm öznelerle could + V1 kullanılır.", ornekler: [{tur:"Olumlu (+)", ing:"She could run fast.", tr:"Hızlı koşabilirdi / koşabildi."},{tur:"Olumsuz (-)", ing:"I couldn't sleep.", tr:"Uyuyamadım."},{tur:"Soru (?)", ing:"Could you open the door?", tr:"Kapıyı açabilir miydin?"}] },
+    "MUST": { baslik: "MUST (Gereklilik ve Yasak - -meli / -malı)", kisa_ozet: "Güçlü gereklilik ('-meli') ve olumsuzda ('mustn't') yasak anlatır. Fiil V1 yalın halindedir.", fiil_formulu: "Özne + must / mustn't + Fiil (V1)", kullanim_detayi: "• Tüm öznelerle must + V1 kullanılır.", ornekler: [{tur:"Olumlu (+)", ing:"I must go now.", tr:"Şimdi gitmeliyim."},{tur:"Olumsuz (-)", ing:"You mustn't stop.", tr:"Durmamalısın."},{tur:"Soru (?)", ing:"Must we pay?", tr:"Ödemeli miyiz?"}] },
+    "SHOULD": { baslik: "SHOULD (Tavsiye ve Öğüt - -meli / -malı)", kisa_ozet: "Tavsiye ve öğüt verirken kullanılır ('-meli / -malı'). Fiil V1 yalın halindedir.", fiil_formulu: "Özne + should / shouldn't + Fiil (V1)", kullanim_detayi: "• Tüm öznelerle should + V1 kullanılır.", ornekler: [{tur:"Olumlu (+)", ing:"You should read this.", tr:"Bunu okumalısın."},{tur:"Olumsuz (-)", ing:"He shouldn't eat much.", tr:"Çok yememeli."},{tur:"Soru (?)", ing:"Should I wait?", tr:"Beklemeli miyim?"}] },
+    "HAVE TO - HAS TO": { baslik: "HAVE TO / HAS TO (Zorunluluk - Zorunda Olmak)", kisa_ozet: "Dışsal kurallardan kaynaklı zorunlulukları anlatır ('zorundayım'). Fiil V1 yalın halindedir.", fiil_formulu: "have to / has to + V1 | Olumsuz: don't / doesn't have to + V1", kullanim_detayi: "• He/She/It has to V1, diğerleri have to V1 alır.", ornekler: [{tur:"Olumlu (+)", ing:"I have to work.", tr:"Çalışmak zorundayım."},{tur:"Olumsuz (-)", ing:"You don't have to come.", tr:"Gelmek zorunda değilsin."},{tur:"Soru (?)", ing:"Does he have to leave?", tr:"Ayrılmak zorunda mı?"}] },
+    "HAD TO": { baslik: "HAD TO (Geçmiş Zorunluluk - Zorundaydım)", kisa_ozet: "Geçmişteki zorunlulukları anlatır ('zorundaydım'). Fiil V1 yalın halindedir.", fiil_formulu: "had to + V1 | Olumsuz: didn't have to + V1 | Soru: Did + Özne + have to + V1?", kullanim_detayi: "• Olumluda had to + V1, olumsuz ve soruda didn't/Did ... have to + V1 kullanılır.", ornekler: [{tur:"Olumlu (+)", ing:"I had to walk.", tr:"Yürümek zorundaydım."},{tur:"Olumsuz (-)", ing:"We didn't have to wait.", tr:"Beklemek zorunda değildik."},{tur:"Soru (?)", ing:"Did you have to pay?", tr:"Ödemek zorunda mıydın?"}] },
+    "WILL HAVE TO": { baslik: "WILL HAVE TO (Gelecekteki Zorunluluk - Zorunda Kalacağım)", kisa_ozet: "Gelecekteki zorunlulukları anlatır ('zorunda kalacağım'). Fiil V1 yalın halindedir.", fiil_formulu: "will have to + V1 | Olumsuz: won't have to + V1", kullanim_detayi: "• Tüm öznelerle will have to + V1 kullanılır.", ornekler: [{tur:"Olumlu (+)", ing:"I will have to study.", tr:"Ders çalışmak zorunda kalacağım."},{tur:"Olumsuz (-)", ing:"She won't have to cook.", tr:"Pişirmek zorunda kalmayacak."},{tur:"Soru (?)", ing:"Will we have to wait?", tr:"Beklemek zorunda kalacak mıyız?"}] }
+};
+
+const KISI_ZAMIRLERI_TR = { "I":["ben"], "You":["sen","siz"], "We":["biz"], "They":["onlar"], "He":["o"], "She":["o"], "It":["o"] };
+const GENEL_TR_ZAMIRLER = ["ben ", "sen ", "o ", "biz ", "siz ", "onlar "];
+const ING_KISALTMALAR = {
+    "i'm":"i am", "you're":"you are", "we're":"we are", "they're":"they are",
+    "he's":"he is", "she's":"she is", "it's":"it is", "isn't":"is not",
+    "aren't":"are not", "wasn't":"was not", "weren't":"were not",
+    "don't":"do not", "doesn't":"does not", "didn't":"did not",
+    "haven't":"have not", "hasn't":"has not", "hadn't":"had not",
+    "won't":"will not", "can't":"cannot", "cannot":"can not",
+    "mustn't":"must not", "shouldn't":"should not", "couldn't":"could not"
+};
+
+let KUTUPHANE = {};
+let KONULAR = { ...VARSAYILAN_KONU_ANLATIMLARI };
+let TUM_ZAMANLAR = [];
+let SECILI_YARDIMCILAR = [];
+let AKTIF_KULLANICI = null;
+let TEST_SORULARI = [], TEST_INDEX = 0, TEST_DOGRU = 0, TEST_YANLIS = 0, TEST_TUR = 1;
+let AKTIF_SESLI_GOREV = null;
+
+// --- KULLANICI & LOCALSTORAGE YÖNETİMİ ---
+function kullanicilariGetir() {
+    const varsayilan = {
+        "Cihan": { sifre: "Cihan.37", statKey: "eng_stat_cihan" },
+        "İt Girll": { sifre: "Nida.42", statKey: "eng_stat_it_girll" }
+    };
+    try {
+        const kayitli = JSON.parse(localStorage.getItem("eng_tutor_users") || "null");
+        if (kayitli && Object.keys(kayitli).length > 0) return kayitli;
+    } catch (e) {}
+    localStorage.setItem("eng_tutor_users", JSON.stringify(varsayilan));
+    return varsayilan;
+}
+
+function kullanicilariKaydet(obj) {
+    localStorage.setItem("eng_tutor_users", JSON.stringify(obj));
+}
+
+function istatistikGetir(kullaniciAdi) {
+    const users = kullanicilariGetir();
+    const key = (users[kullaniciAdi] && users[kullaniciAdi].statKey) || ("eng_stat_" + kullaniciAdi.toLowerCase());
+    const bos = {
+        ilk_baslangic_tarihi: new Date().toISOString().slice(0, 10),
+        toplam_cozulen: 0, toplam_dogru: 0, toplam_yanlis: 0,
+        yazili_test_gecmisi: [], zaman_bazli_performans: {},
+        gunluk_kayitlar: {}, sesli_egzersiz_gecmisi: []
+    };
+    let veri = bos;
+    try {
+        const okunan = JSON.parse(localStorage.getItem(key) || "null");
+        if (okunan) veri = { ...bos, ...okunan };
+    } catch (e) {}
+    TUM_ZAMANLAR.forEach(z => {
+        if (!veri.zaman_bazli_performans[z]) {
+            veri.zaman_bazli_performans[z] = { cozulen: 0, dogru: 0, yanlis: 0, yazili: 0, sesli: 0 };
+        }
+    });
+    return { key, veri };
+}
+
+function istatistikKaydet(kullaniciAdi, veri) {
+    const users = kullanicilariGetir();
+    const key = (users[kullaniciAdi] && users[kullaniciAdi].statKey) || ("eng_stat_" + kullaniciAdi.toLowerCase());
+    localStorage.setItem(key, JSON.stringify(veri));
+}
+
+function soruSonucuIsle(zaman, dogruMu, mod = "yazili") {
+    if (!AKTIF_KULLANICI) return;
+    const { veri } = istatistikGetir(AKTIF_KULLANICI);
+    const bugun = new Date().toISOString().slice(0, 10);
+    veri.toplam_cozulen++;
+    if (dogruMu) veri.toplam_dogru++; else veri.toplam_yanlis++;
+    if (!veri.zaman_bazli_performans[zaman]) {
+        veri.zaman_bazli_performans[zaman] = { cozulen: 0, dogru: 0, yanlis: 0, yazili: 0, sesli: 0 };
+    }
+    const z = veri.zaman_bazli_performans[zaman];
+    z.cozulen++;
+    if (dogruMu) z.dogru++; else z.yanlis++;
+    if (mod === "sesli") z.sesli++; else z.yazili++;
+    if (!veri.gunluk_kayitlar[bugun]) veri.gunluk_kayitlar[bugun] = { cozulen: 0, dogru: 0, yanlis: 0 };
+    veri.gunluk_kayitlar[bugun].cozulen++;
+    if (dogruMu) veri.gunluk_kayitlar[bugun].dogru++; else veri.gunluk_kayitlar[bugun].yanlis++;
+    istatistikKaydet(AKTIF_KULLANICI, veri);
+}
+
+// --- %85 FUZZY LOGIC (thefuzz.fuzz.ratio EŞDEĞERİ) ---
+function temizle(metin, dil) {
+    let s = String(metin || "").trim();
+    s = dil === "tr" ? s.toLocaleLowerCase("tr-TR") : s.toLowerCase();
+    s = s.replace(/[?.!,;:"]/g, "").replace(/\s+/g, " ");
+    return s;
+}
+
+function ingNormalize(metin) {
+    const t = temizle(metin, "en");
+    return t.split(" ").map(k => ING_KISALTMALAR[k] || k).join(" ").replace(/can not/g, "cannot");
+}
+
+function trVaryasyonlar(liste, kisi) {
+    const set = new Set();
+    const zamirler = KISI_ZAMIRLERI_TR[kisi] || ["ben","sen","o","biz","siz","onlar"];
+    liste.forEach(c => {
+        if (String(c).startsWith("(")) return;
+        const tc = temizle(c, "tr");
+        set.add(tc);
+        GENEL_TR_ZAMIRLER.forEach(z => { if (tc.startsWith(z)) set.add(tc.slice(z.length).trim()); });
+        zamirler.forEach(z => { if (!tc.startsWith(z + " ")) set.add(`${z} ${tc}`); });
+    });
+    return Array.from(set);
+}
+
+function indelBenzerlik(a, b) {
+    if (a === b) return 100;
+    const m = a.length, n = b.length;
+    if (!m || !n) return 0;
+    const dp = Array.from({ length: m + 1 }, () => new Uint16Array(n + 1));
+    for (let i = 0; i <= m; i++) dp[i][0] = i;
+    for (let j = 0; j <= n; j++) dp[0][j] = j;
+    for (let i = 1; i <= m; i++) {
+        for (let j = 1; j <= n; j++) {
+            const cost = a[i - 1] === b[j - 1] ? 0 : 2;
+            dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
+        }
+    }
+    return Math.round(((m + n - dp[m][n]) / (m + n)) * 100);
+}
+
+function cevapKontrolEt(kullaniciCevabi, beklenenler, dil, kisi, esik = 85) {
+    if (!kullaniciCevabi || !kullaniciCevabi.trim()) return { dogru_mu: false, benzerlik: 0 };
+    let enYuksek = 0;
+    if (dil === "tr") {
+        const adaylar = trVaryasyonlar(beklenenler, kisi);
+        const kVarlar = trVaryasyonlar([kullaniciCevabi], kisi);
+        for (const kv of kVarlar) {
+            for (const ad of adaylar) {
+                const oran = indelBenzerlik(kv, ad);
+                if (oran > enYuksek) enYuksek = oran;
+                if (oran >= esik) return { dogru_mu: true, benzerlik: oran };
+            }
+        }
+    } else {
+        const kt = temizle(kullaniciCevabi, "en");
+        const kn = ingNormalize(kullaniciCevabi);
+        for (const b of beklenenler) {
+            const oran = Math.max(indelBenzerlik(kt, temizle(b, "en")), indelBenzerlik(kn, ingNormalize(b)));
+            if (oran > enYuksek) enYuksek = oran;
+            if (oran >= esik) return { dogru_mu: true, benzerlik: oran };
+        }
+    }
+    return { dogru_mu: false, benzerlik: enYuksek };
+}
+
+// --- BAŞLANGIÇ YÜKLEME ---
+async function baslangicYukle() {
+    kullaniciListesiniYenile();
+    const durumEl = document.getElementById("yukleme-durum");
+    try {
+        const res = await fetch("./ingilizce_kutuphane.json");
+        if (!res.ok) throw new Error("Dosya bulunamadı");
+        const ham = await res.json();
+        if (ham._meta_konu_anlatimlari) {
+            KONULAR = { ...VARSAYILAN_KONU_ANLATIMLARI, ...ham._meta_konu_anlatimlari };
+            delete ham._meta_konu_anlatimlari;
+        }
+        KUTUPHANE = ham;
+
+        const zSet = new Set();
+        Object.values(KUTUPHANE).forEach(f => {
+            if (f && f.cumleler) Object.keys(f.cumleler).forEach(z => zSet.add(z));
+        });
+        TUM_ZAMANLAR = zSet.size ? Array.from(zSet) : Object.keys(VARSAYILAN_KONU_ANLATIMLARI);
+        SECILI_YARDIMCILAR = [...TUM_ZAMANLAR];
+        document.getElementById("aktif-yardimci-sayisi").innerText = SECILI_YARDIMCILAR.length;
+
+        const selDers = document.getElementById("select-ders");
+        const libZaman = document.getElementById("lib-zaman");
+        selDers.innerHTML = "";
+        libZaman.innerHTML = '<option value="Tümü">Tümü</option>';
+        TUM_ZAMANLAR.forEach((z, i) => {
+            selDers.innerHTML += `<option value="${z}">${i + 1}. ${z}</option>`;
+            libZaman.innerHTML += `<option value="${z}">${z}</option>`;
+        });
+
+        const libFiil = document.getElementById("lib-fiil");
+        libFiil.innerHTML = "";
+        Object.keys(KUTUPHANE).filter(k => !k.startsWith("_")).sort().forEach(kod => {
+            libFiil.innerHTML += `<option value="${kod}">${kod} (${KUTUPHANE[kod].tr_anlami || ""})</option>`;
+        });
+
+        dersGoster();
+        durumEl.innerText = `✅ ${Object.keys(KUTUPHANE).length} fiil yüklendi. Giriş yapabilirsiniz.`;
+        durumEl.className = "text-xs text-emerald-600 font-bold mt-1";
+        document.getElementById("btn-giris").disabled = false;
+    } catch (err) {
+        durumEl.innerText = "❌ ingilizce_kutuphane.json okunamadı! Dosyanın index.html ile aynı klasörde ve GitHub Pages üzerinden açıldığından emin olun.";
+        durumEl.className = "text-xs text-rose-600 font-bold mt-1";
+    }
+}
+
+function kullaniciListesiniYenile(secilecek = null) {
+    const sel = document.getElementById("login-kullanici-sec");
+    const liste = Object.keys(kullanicilariGetir());
+    sel.innerHTML = liste.map(k => `<option value="${k}">${k}</option>`).join("");
+    if (secilecek) sel.value = secilecek;
+}
+
+function yeniKullaniciAlanGoster() { document.getElementById("yeni-kullanici-kutu").classList.toggle("hidden"); }
+
+function yeniKullaniciKaydet() {
+    const ad = document.getElementById("yeni-k-ad").value.trim();
+    const sifre = document.getElementById("yeni-k-sifre").value.trim();
+    if (!ad || !sifre) return alert("Kullanıcı adı ve şifre boş bırakılamaz!");
+    const users = kullanicilariGetir();
+    if (users[ad]) return alert("Bu kullanıcı adı zaten kayıtlı!");
+    users[ad] = { sifre, statKey: "eng_stat_" + ad.toLowerCase().replace(/[^a-z0-9]/g, "_") + "_" + Date.now() };
+    kullanicilariKaydet(users);
+    kullaniciListesiniYenile(ad);
+    document.getElementById("login-sifre").value = sifre;
+    document.getElementById("yeni-kullanici-kutu").classList.add("hidden");
+    alert(`'${ad}' kullanıcısı oluşturuldu.`);
+}
+
+function kullaniciGirisYap() {
+    const ad = document.getElementById("login-kullanici-sec").value;
+    const sifre = document.getElementById("login-sifre").value.trim();
+    const users = kullanicilariGetir();
+    if (users[ad] && users[ad].sifre === sifre) {
+        AKTIF_KULLANICI = ad;
+        document.getElementById("header-aktif-kullanici").innerText = `👤 Aktif: ${ad}`;
+        document.getElementById("profil-dosya-bilgi").innerText = `Tarayıcı Depolama Anahtarı: ${users[ad].statKey}`;
+        document.getElementById("prof-yeni-ad").value = ad;
+        document.getElementById("giris-ekrani").classList.add("hidden");
+        yeniTestBaslat(true);
+        yeniSesliGorev();
+    } else {
+        alert("Kullanıcı adı veya şifre hatalı!");
+    }
+}
+
+function cikisYap() {
+    AKTIF_KULLANICI = null;
+    document.getElementById("login-sifre").value = "";
+    document.getElementById("giris-ekrani").classList.remove("hidden");
+}
+
+function profilGuncelle() {
+    const mevcut = document.getElementById("prof-mevcut-sifre").value.trim();
+    const yeniAd = document.getElementById("prof-yeni-ad").value.trim();
+    const yeniSifre = document.getElementById("prof-yeni-sifre").value.trim();
+    const users = kullanicilariGetir();
+    if (!users[AKTIF_KULLANICI] || users[AKTIF_KULLANICI].sifre !== mevcut) return alert("Mevcut şifrenizi yanlış girdiniz!");
+    if (!yeniAd || !yeniSifre) return alert("Yeni kullanıcı adı ve şifre boş olamaz!");
+    if (yeniAd !== AKTIF_KULLANICI && users[yeniAd]) return alert("Bu kullanıcı adı zaten kayıtlı!");
+    const kayit = users[AKTIF_KULLANICI];
+    delete users[AKTIF_KULLANICI];
+    kayit.sifre = yeniSifre;
+    users[yeniAd] = kayit;
+    kullanicilariKaydet(users);
+    AKTIF_KULLANICI = yeniAd;
+    kullaniciListesiniYenile(yeniAd);
+    document.getElementById("header-aktif-kullanici").innerText = `👤 Aktif: ${yeniAd}`;
+    alert("Kullanıcı adı ve şifre güncellendi!");
+}
+
+function istatistikIndir() {
+    const { veri } = istatistikGetir(AKTIF_KULLANICI);
+    const blob = new Blob([JSON.stringify(veri, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `istatistik_${AKTIF_KULLANICI.toLowerCase()}.json`;
+    a.click();
+}
+
+function istatistikYukleDosyadan(e) {
+    const dosya = e.target.files[0];
+    if (!dosya) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+        try {
+            const veri = JSON.parse(reader.result);
+            istatistikKaydet(AKTIF_KULLANICI, veri);
+            alert("✅ İstatistik dosyanız başarıyla yüklendi!");
+            raporGetir();
+        } catch (err) {
+            alert("❌ Geçersiz JSON dosyası!");
+        }
+    };
+    reader.readAsText(dosya);
+}
+
+function sekmeDegistir(sekmeAdi) {
+    ["dersler", "kutuphane", "test", "sesli", "rapor", "profil"].forEach(s => {
+        document.getElementById("sekme-" + s).classList.add("hidden");
+        document.getElementById("nav-" + s).className = "flex flex-col items-center py-1 px-2 text-slate-500 font-semibold text-xs";
+    });
+    document.getElementById("sekme-" + sekmeAdi).classList.remove("hidden");
+    document.getElementById("nav-" + sekmeAdi).className = "flex flex-col items-center py-1 px-2 text-sky-600 font-bold text-xs";
+    if (sekmeAdi === "kutuphane") kutuphaneGetir();
+    if (sekmeAdi === "rapor") raporGetir();
+}
+
+function dersGoster() {
+    const z = document.getElementById("select-ders").value;
+    const b = KONULAR[z] || {};
+    const orneklerHtml = (b.ornekler || []).map(o => `<div class="bg-slate-50 p-2.5 rounded-xl border text-xs"><span class="font-bold text-blue-700">${o.tur}:</span><p class="font-bold mt-0.5">${o.ing}</p><p class="text-slate-600">➔ ${o.tr}</p></div>`).join("");
+    document.getElementById("ders-detay-karti").innerHTML = `
+        <h2 class="text-base font-extrabold">📘 ${b.baslik || z}</h2>
+        <div class="bg-emerald-50 border border-emerald-200 p-3 rounded-xl text-xs">${b.kisa_ozet || ""}</div>
+        <div class="bg-blue-50 border border-blue-200 p-3 rounded-xl text-xs font-bold text-blue-900">📐 ${b.fiil_formulu || ""}</div>
+        <div class="text-xs whitespace-pre-line bg-slate-50 p-3 rounded-xl border">${b.kullanim_detayi || ""}</div>
+        <div class="space-y-1.5">${orneklerHtml}</div>
+    `;
+}
+
+function yardimciSecimModalAc() {
+    const liste = document.getElementById("yardimci-checkbox-listesi");
+    liste.innerHTML = TUM_ZAMANLAR.map(z => {
+        const chk = SECILI_YARDIMCILAR.includes(z) ? "checked" : "";
+        return `<div class="flex items-center justify-between bg-slate-50 p-2.5 rounded-xl border"><label class="flex items-center gap-2.5 text-sm font-bold flex-1"><input type="checkbox" value="${z}" class="chk-yardimci w-4 h-4" ${chk}><span>${z}</span></label><button onclick="tekYardimciSec('${z}')" class="text-xs bg-slate-200 px-2.5 py-1 rounded-lg font-bold">Tek</button></div>`;
+    }).join("");
+    document.getElementById("modal-yardimcilar").classList.remove("hidden");
+}
+function yardimciSecimModalKapat() { document.getElementById("modal-yardimcilar").classList.add("hidden"); }
+function tumYardimcilariSec(d) { document.querySelectorAll(".chk-yardimci").forEach(c => c.checked = d); }
+function tekYardimciSec(h) { document.querySelectorAll(".chk-yardimci").forEach(c => c.checked = (c.value === h)); }
+function yardimciSecimKaydet() {
+    const s = Array.from(document.querySelectorAll(".chk-yardimci:checked")).map(c => c.value);
+    if (!s.length) return alert("En az 1 yardımcı seçin!");
+    SECILI_YARDIMCILAR = s;
+    document.getElementById("aktif-yardimci-sayisi").innerText = s.length;
+    yardimciSecimModalKapat();
+    yeniTestBaslat(true);
+    yeniSesliGorev();
+}
+
+function kutuphaneGetir() {
+    const f = document.getElementById("lib-fiil").value;
+    const secZ = document.getElementById("lib-zaman").value;
+    const secK = document.getElementById("lib-kisi").value;
+    const etiket = { olumlu: "Olumlu (+)", olumsuz: "Olumsuz (-)", soru: "Soru (?)" };
+    const satirlar = [];
+    const cumleler = (KUTUPHANE[f] && KUTUPHANE[f].cumleler) || {};
+    Object.entries(cumleler).forEach(([z, kisiler]) => {
+        if (secZ !== "Tümü" && z !== secZ) return;
+        Object.entries(kisiler).forEach(([k, detay]) => {
+            if (secK !== "Tümü" && k !== secK) return;
+            ["olumlu", "olumsuz", "soru"].forEach(d => {
+                const trList = (detay.turkce_kabul_edilenler[d] || []).filter(x => !String(x).startsWith("("));
+                satirlar.push({ zaman: z, kisi: k, durum: etiket[d], ingilizce: detay.ingilizce[d], turkce: trList.join(" / ") });
+            });
+        });
+    });
+    document.getElementById("lib-sonuc-listesi").innerHTML = satirlar.map(s => `<div class="bg-white p-3 rounded-xl shadow-sm border text-xs space-y-1"><div class="flex justify-between text-slate-500 font-bold"><span>${s.zaman} • ${s.kisi}</span><span>${s.durum}</span></div><p class="text-sm font-extrabold">${s.ingilizce}</p><p class="text-emerald-700 font-semibold">${s.turkce}</p></div>`).join("");
+}
+
+function rastgeleSorularUret(adet) {
+    const fiiller = Object.keys(KUTUPHANE).filter(k => !k.startsWith("_"));
+    const sonuc = [];
+    const sec = arr => arr[Math.floor(Math.random() * arr.length)];
+    for (let i = 0; i < adet; i++) {
+        const fiil = sec(fiiller);
+        const fObj = KUTUPHANE[fiil];
+        const trAnlam = fObj.tr_anlami || "";
+        const uygunZ = SECILI_YARDIMCILAR.filter(z => fObj.cumleler[z]);
+        const zaman = sec(uygunZ.length ? uygunZ : Object.keys(fObj.cumleler));
+        const kisi = sec(Object.keys(fObj.cumleler[zaman]));
+        const durum = sec(["olumlu", "olumsuz", "soru"]);
+        const detay = fObj.cumleler[zaman][kisi];
+        const ingCumle = detay.ingilizce[durum];
+        const trHam = (detay.turkce_kabul_edilenler[durum] || []).filter(c => !String(c).startsWith("("));
+        const oznesiz = trHam.filter((_, idx) => idx % 2 === 0);
+        const gosterTr = oznesiz.length ? oznesiz.join(" / ") : (trHam[0] || "");
+        const ingSorMu = Math.random() < 0.5;
+        const ilkOznesiz = (oznesiz[0] || trHam[0] || "");
+        const kap = ilkOznesiz ? ilkOznesiz.charAt(0).toLocaleUpperCase("tr-TR") + ilkOznesiz.slice(1) : "";
+
+        sonuc.push({
+            fiil, tr_anlam: trAnlam, zaman, kisi, durum,
+            soru_metni: ingSorMu ? ingCumle : `${kap} (${kisi})`,
+            yon_aciklama: ingSorMu ? `TÜRKÇEYE çevirin (${fiil}: ${trAnlam}):` : `[${zaman}] ile İNGİLİZCEYE çevirin (${fiil}):`,
+            hedef_dil: ingSorMu ? "tr" : "en",
+            beklenenler: ingSorMu ? trHam : [ingCumle],
+            gosterilecek_dogru: ingSorMu ? gosterTr : ingCumle,
+            ing_cumle: ingCumle, tr_ipucu: gosterTr
+        });
+    }
+    return sonuc;
+}
+
+function yeniTestBaslat(ilkMi) {
+    if (ilkMi) TEST_TUR = 1;
+    TEST_SORULARI = rastgeleSorularUret(20);
+    TEST_INDEX = 0; TEST_DOGRU = 0; TEST_YANLIS = 0;
+    document.getElementById("test-soru-alani").classList.remove("hidden");
+    document.getElementById("test-bitis-alani").classList.add("hidden");
+    testSorusunuEkranaYansit();
+}
+
+function testSorusunuEkranaYansit() {
+    if (TEST_INDEX >= TEST_SORULARI.length) return testiBitir();
+    const s = TEST_SORULARI[TEST_INDEX];
+    document.getElementById("test-tur-bilgi").innerText = `Tur #${TEST_TUR} • Soru ${TEST_INDEX + 1}/${TEST_SORULARI.length}`;
+    document.getElementById("test-puan-bilgi").innerText = `Puan: ${Math.round((TEST_DOGRU / TEST_SORULARI.length) * 100)}`;
+    document.getElementById("test-progress").style.width = `${((TEST_INDEX + 1) / TEST_SORULARI.length) * 100}%`;
+    document.getElementById("test-etiket").innerText = `${s.zaman} | ${s.fiil.toUpperCase()} (${s.tr_anlam}) | ${s.kisi}`;
+    document.getElementById("test-yon").innerText = s.yon_aciklama;
+    document.getElementById("test-soru-metni").innerText = s.soru_metni;
+    const inp = document.getElementById("test-cevap-input");
+    inp.value = ""; inp.disabled = false; inp.focus();
+    document.getElementById("btn-test-kontrol").classList.remove("hidden");
+    document.getElementById("btn-test-sonraki").classList.add("hidden");
+    document.getElementById("test-geri-bildirim").classList.add("hidden");
+}
+
+function yaziliCevapKontrol() {
+    const inp = document.getElementById("test-cevap-input");
+    const cevap = inp.value.trim();
+    if (!cevap) return;
+    const soru = TEST_SORULARI[TEST_INDEX];
+    const sonuc = cevapKontrolEt(cevap, soru.beklenenler, soru.hedef_dil, soru.kisi, 85);
+    soruSonucuIsle(soru.zaman, sonuc.dogru_mu, "yazili");
+    const kutu = document.getElementById("test-geri-bildirim");
+    kutu.classList.remove("hidden");
+    if (sonuc.dogru_mu) {
+        TEST_DOGRU++;
+        kutu.className = "rounded-xl p-3 text-sm font-bold bg-emerald-50 text-emerald-800 whitespace-pre-line";
+        kutu.innerText = `✅ DOĞRU! (%${sonuc.benzerlik})\nKarşılıklar: ${soru.gosterilecek_dogru}`;
+    } else {
+        TEST_YANLIS++;
+        kutu.className = "rounded-xl p-3 text-sm font-bold bg-rose-50 text-rose-800 whitespace-pre-line";
+        kutu.innerText = `❌ YANLIŞ! (%${sonuc.benzerlik})\nDoğru Cevap: ${soru.gosterilecek_dogru}`;
+    }
+    inp.disabled = true;
+    document.getElementById("btn-test-kontrol").classList.add("hidden");
+    document.getElementById("btn-test-sonraki").classList.remove("hidden");
+}
+
+function sonrakiTestSorusu() { TEST_INDEX++; testSorusunuEkranaYansit(); }
+
+function testiBitir() {
+    const puan = Math.round((TEST_DOGRU / TEST_SORULARI.length) * 100);
+    const { veri } = istatistikGetir(AKTIF_KULLANICI);
+    veri.yazili_test_gecmisi.push({ tarih: new Date().toISOString().slice(0, 16).replace("T", " "), puan, dogru: TEST_DOGRU, yanlis: TEST_YANLIS, calisilan_yardimcilar: SECILI_YARDIMCILAR });
+    istatistikKaydet(AKTIF_KULLANICI, veri);
+    document.getElementById("test-soru-alani").classList.add("hidden");
+    document.getElementById("test-bitis-alani").classList.remove("hidden");
+    document.getElementById("test-bitis-baslik").innerText = puan >= 100 ? "🏆 TEBRİKLER! 100 TAM PUAN!" : `⚠️ Puanınız: ${puan} / 100`;
+    document.getElementById("test-bitis-detay").innerText = `${TEST_DOGRU} Doğru, ${TEST_YANLIS} Yanlış.`;
+    if (puan < 100) TEST_TUR++; else TEST_TUR = 1;
+}
+
+function yeniSesliGorev() {
+    const paket = rastgeleSorularUret(1);
+    if (!paket.length) return;
+    AKTIF_SESLI_GOREV = paket[0];
+    document.getElementById("sesli-gorev-kutu").innerText = `Kalıp: [${AKTIF_SESLI_GOREV.zaman}] • Fiil: ${AKTIF_SESLI_GOREV.fiil} (${AKTIF_SESLI_GOREV.tr_anlam}) • Şahıs: ${AKTIF_SESLI_GOREV.kisi}`;
+    document.getElementById("sesli-tr-ipucu").innerText = `Türkçe Anlamı: "${AKTIF_SESLI_GOREV.tr_ipucu}"`;
+}
+
+function mikrofonBaslat() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) return alert("Tarayıcınız ses tanımayı desteklemiyor (Chrome veya Edge kullanın).");
+    const rec = new SR(); rec.lang = "en-US";
+    const kutu = document.getElementById("sesli-sonuc-kutu");
+    kutu.innerText = "🎙️ Dinleniyor...";
+    rec.onresult = (e) => {
+        const algilanan = e.results[0][0].transcript;
+        const s = cevapKontrolEt(algilanan, [AKTIF_SESLI_GOREV.ing_cumle], "en", AKTIF_SESLI_GOREV.kisi, 85);
+        soruSonucuIsle(AKTIF_SESLI_GOREV.zaman, s.dogru_mu, "sesli");
+        kutu.innerText = `${s.dogru_mu ? "✅ DOĞRU" : "❌ HATALI"} (%${s.benzerlik})\nAlgılanan: "${algilanan}"\nBeklenen: "${AKTIF_SESLI_GOREV.ing_cumle}"`;
+    };
+    rec.onerror = () => { kutu.innerText = "⚠️ Ses algılanamadı, tekrar deneyin."; };
+    rec.start();
+}
+
+function raporGetir() {
+    const { veri: ist } = istatistikGetir(AKTIF_KULLANICI || "Cihan");
+    const toplam = ist.toplam_cozulen || 0, dogru = ist.toplam_dogru || 0, yanlis = ist.toplam_yanlis || 0;
+    const oran = toplam > 0 ? ((dogru / toplam) * 100).toFixed(1) : 0;
+    document.getElementById("stat-toplam").innerText = `${toplam} (${dogru}D / ${yanlis}Y)`;
+    document.getElementById("stat-oran").innerText = `%${oran}`;
+    const sirali = Object.entries(ist.zaman_bazli_performans || {}).sort((a, b) => (b[1].cozulen || 0) - (a[1].cozulen || 0));
+    document.getElementById("rapor-bar-listesi").innerHTML = sirali.map(([z, p]) => {
+        const coz = p.cozulen || 0, d = p.dogru || 0, bOran = coz > 0 ? Math.round((d / coz) * 100) : 0;
+        return `<div class="space-y-1"><div class="flex justify-between text-xs font-bold"><span>${z}</span><span>${coz} Soru (%${bOran})</span></div><div class="w-full bg-slate-200 h-2.5 rounded-full overflow-hidden"><div class="bg-emerald-600 h-full" style="width:${bOran}%"></div></div></div>`;
+    }).join("");
+}
+
+document.getElementById("login-sifre").addEventListener("keydown", e => { if (e.key === "Enter") kullaniciGirisYap(); });
+document.getElementById("test-cevap-input").addEventListener("keydown", e => {
+    if (e.key === "Enter") {
+        if (!document.getElementById("btn-test-kontrol").classList.contains("hidden")) yaziliCevapKontrol();
+        else sonrakiTestSorusu();
+    }
+});
+window.addEventListener("DOMContentLoaded", baslangicYukle);
+</script>
+</body>
+</html>
